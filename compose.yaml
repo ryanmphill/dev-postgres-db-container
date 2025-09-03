@@ -1,0 +1,66 @@
+services:
+  
+  db-postgres:
+    image: postgres:17.5
+    restart: always
+    # set shared memory limit when using docker compose
+    shm_size: 128mb
+    # or set shared memory limit when deploy via swarm stack
+    #volumes:
+    #  - type: tmpfs
+    #    target: /dev/shm
+    #    tmpfs:
+    #      size: 134217728 # 128*2^20 bytes = 128Mb
+    ports:
+      # Host:Container
+      - "${PG_DB_HOST_PORT:-32753}:${PG_DB_CONTAINER_PORT:-5432}"
+    environment:
+      POSTGRES_PASSWORD: ${PG_DB_PASSWORD:-pgdb}
+      POSTGRES_USER: ${PG_DB_USER:-pgdb}
+      POSTGRES_DB: ${PG_DB_NAME:-pgdb}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_DB_USER:-pgdb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - db_data_postgres:/var/lib/postgresql/data
+  
+  # Adminer service for database management
+  # Adminer is a lightweight database management tool
+  adminer:
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+    image: adminer
+    restart: always
+    ports:
+      - 8080:8080
+
+  scripting-tool:
+    build: ./app
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+    environment:
+      # Local PostgreSQL database connection
+      - PG_HOST=db-postgres
+      - PG_USER=${PG_DB_USER:-pgdb}
+      - PG_PASSWORD=${PG_DB_PASSWORD:-pgdb}
+      - PG_DATABASE=${PG_DB_NAME:-pgdb}
+      - PG_CONTAINER_PORT=${PG_DB_CONTAINER_PORT:-5432}
+      - PG_HOST_PORT=${PG_DB_HOST_PORT:-32753}
+      # Production PostgreSQL database connection
+      - PROD_DB_HOST=${PROD_DB_HOST}
+      - PROD_DB_NAME=${PROD_DB_NAME}
+      - PROD_DB_PORT=${PROD_DB_PORT}
+      - PROD_DB_USER=${PROD_DB_USER}
+      - PROD_DB_PASSWORD=${PROD_DB_PASSWORD}
+    volumes:
+      - ./app:/app
+    working_dir: /app
+    command: ["tail", "-f", "/dev/null"]  # Keeps container running for dev/debug
+
+volumes:
+  db_data:
+  db_data_postgres:

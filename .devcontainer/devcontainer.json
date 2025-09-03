@@ -1,0 +1,16 @@
+{
+  "name": "Scripting Tool Dev Container",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "scripting-tool",
+  "workspaceFolder": "/app",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python"
+      }
+    }
+  }
+}
