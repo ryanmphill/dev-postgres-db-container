@@ -1,20 +1,12 @@
 FROM python:3.11
 
 # Install PSQL client and build dependencies for any other tools
-# Feel free to remove any packages you don't need!
 RUN apt-get update && apt-get install -y \
     wget \
     ca-certificates \
     lsb-release \
     bash \
-    sbcl \
-    unzip \
-    libsqlite3-dev \
-    gawk \
     curl \
-    make \
-    freetds-dev \
-    libzip-dev \
     git \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
